@@ -17,6 +17,7 @@ import {
   Minus,
   Calendar,
   Dumbbell,
+  Repeat,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout";
 import { Button } from "@/components/ui/button";
@@ -46,7 +47,7 @@ import {
 } from "@/components/ui/combobox";
 
 // Types
-type MetricType = "e1rm" | "volume";
+type MetricType = "e1rm" | "volume" | "reps";
 
 interface Period {
   key: string;
@@ -76,12 +77,16 @@ const chartConfig: ChartConfig = {
   },
 };
 
+function formatMetricValue(value: number, isInteger: boolean): string {
+  return isInteger ? String(Math.round(value)) : value.toFixed(1);
+}
+
 // Calculate nice Y-axis ticks
-function calculateNiceTicks(min: number, max: number): number[] {
+function calculateNiceTicks(min: number, max: number, integerOnly = false): number[] {
   const range = max - min;
 
   let step = 1;
-  if (range <= 3) {
+  if (!integerOnly && range <= 3) {
     step = 0.5;
   } else if (range <= 10) {
     step = 1;
@@ -97,7 +102,7 @@ function calculateNiceTicks(min: number, max: number): number[] {
     step = 100;
   }
 
-  const tickMin = Math.floor(min / step) * step;
+  const tickMin = Math.max(0, Math.floor(min / step) * step);
   const tickMax = Math.ceil(max / step) * step;
 
   const ticks: number[] = [];
@@ -115,12 +120,14 @@ function TrendCard({
   change,
   changePercent,
   unit,
+  integer = false,
 }: {
   firstValue: number | null;
   lastValue: number | null;
   change: number;
   changePercent: number;
   unit: string;
+  integer?: boolean;
 }) {
   const changeColor =
     change > 0
@@ -133,10 +140,10 @@ function TrendCard({
     <div className="rounded-xl border border-border/50 bg-card/50 p-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          {firstValue?.toFixed(1) ?? "—"}
+          {firstValue !== null ? formatMetricValue(firstValue, integer) : "—"}
           <span className="mx-2 opacity-40">→</span>
           <span className="font-semibold text-foreground text-base">
-            {lastValue?.toFixed(1) ?? "—"}
+            {lastValue !== null ? formatMetricValue(lastValue, integer) : "—"}
           </span>
           <span className="ml-1 text-xs opacity-60">{unit}</span>
         </p>
@@ -151,7 +158,7 @@ function TrendCard({
           )}
           <span className="tabular-nums">
             {change > 0 ? "+" : ""}
-            {change.toFixed(1)}
+            {formatMetricValue(change, integer)}
           </span>
           <span className="text-xs opacity-70 tabular-nums">
             ({change > 0 ? "+" : ""}
@@ -188,16 +195,25 @@ function ExerciseInfoCard({
       ? "1 fois"
       : `${count} fois (${freqPerMonth.toFixed(1)}x/mois)`;
 
-  // Max weight on period
+  // Max weight & max reps on period
   let maxWeight = 0;
   let repsAtMax = 0;
   let maxWeightDate = "";
+  let maxReps = 0;
+  let maxRepsDate = "";
 
   for (const s of sessions) {
-    if (s.maxWeight > maxWeight) {
+    if (
+      s.maxWeight > maxWeight ||
+      (s.maxWeight === maxWeight && s.maxWeight > 0 && s.repsAtMaxWeight > repsAtMax)
+    ) {
       maxWeight = s.maxWeight;
       repsAtMax = s.repsAtMaxWeight;
       maxWeightDate = s.completedAt;
+    }
+    if (s.maxReps > maxReps) {
+      maxReps = s.maxReps;
+      maxRepsDate = s.completedAt;
     }
   }
 
@@ -213,6 +229,14 @@ function ExerciseInfoCard({
           <span>
             Poids max : {maxWeight}kg (sur {repsAtMax} reps le{" "}
             {format(new Date(maxWeightDate), "dd/MM/yyyy")})
+          </span>
+        </div>
+      )}
+      {maxReps > 0 && (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Repeat className="h-4 w-4 shrink-0" />
+          <span>
+            Max reps : {maxReps} reps (le {format(new Date(maxRepsDate), "dd/MM/yyyy")})
           </span>
         </div>
       )}
@@ -293,6 +317,13 @@ function ExerciseStatsPage() {
     [exercises, selectedExerciseId]
   );
 
+  // Default to "reps" for bodyweight exercises (no weight recorded), "e1rm" otherwise
+  useEffect(() => {
+    if (!selectedExercise) return;
+    const hasWeight = selectedExercise.sessions.some((s) => s.maxWeight > 0);
+    setSelectedMetric(hasWeight ? "e1rm" : "reps");
+  }, [selectedExercise]);
+
   // Period start date
   const periodStartDate = useMemo(() => {
     const period = PERIODS.find((p) => p.key === selectedPeriod);
@@ -313,10 +344,17 @@ function ExerciseStatsPage() {
       (s): ChartDataPoint => ({
         date: s.completedAt,
         displayDate: format(new Date(s.completedAt), "d MMM", { locale: fr }),
-        value: selectedMetric === "e1rm" ? s.bestE1RM : s.totalVolume,
+        value:
+          selectedMetric === "e1rm"
+            ? s.bestE1RM
+            : selectedMetric === "volume"
+              ? s.totalVolume
+              : s.totalReps,
       })
     );
   }, [filteredSessions, selectedMetric]);
+
+  const isRepsMetric = selectedMetric === "reps";
 
   // Trends
   const trends = useMemo(() => {
@@ -344,7 +382,7 @@ function ExerciseStatsPage() {
     const max = Math.max(...values);
     const padding = (max - min) * 0.1 || 1;
 
-    const ticks = calculateNiceTicks(min - padding, max + padding);
+    const ticks = calculateNiceTicks(min - padding, max + padding, isRepsMetric);
 
     if (ticks.length === 0) {
       return {
@@ -355,10 +393,15 @@ function ExerciseStatsPage() {
 
     const domain: [number, number] = [ticks[0]!, ticks[ticks.length - 1]!];
     return { yAxisDomain: domain, yAxisTicks: ticks };
-  }, [chartData]);
+  }, [chartData, isRepsMetric]);
 
-  const metricUnit = "kg";
-  const metricLabel = selectedMetric === "e1rm" ? "Force estimée (E1RM)" : "Volume total";
+  const metricUnit = isRepsMetric ? "reps" : "kg";
+  const metricLabel =
+    selectedMetric === "e1rm"
+      ? "Force estimée (E1RM)"
+      : selectedMetric === "volume"
+        ? "Volume total"
+        : "Reps totales";
 
   // Loading
   if (isLoading) {
@@ -439,7 +482,7 @@ function ExerciseStatsPage() {
             className="flex-1"
             onClick={() => setSelectedMetric("e1rm")}
           >
-            Force (E1RM)
+            E1RM
           </Button>
           <Button
             variant={selectedMetric === "volume" ? "secondary" : "ghost"}
@@ -448,6 +491,14 @@ function ExerciseStatsPage() {
             onClick={() => setSelectedMetric("volume")}
           >
             Volume
+          </Button>
+          <Button
+            variant={selectedMetric === "reps" ? "secondary" : "ghost"}
+            size="sm"
+            className="flex-1"
+            onClick={() => setSelectedMetric("reps")}
+          >
+            Reps
           </Button>
         </div>
       )}
@@ -520,7 +571,7 @@ function ExerciseStatsPage() {
                           return "";
                         }}
                         formatter={(value) => [
-                          `${Number(value).toFixed(1)} ${metricUnit}`,
+                          `${formatMetricValue(Number(value), isRepsMetric)} ${metricUnit}`,
                           metricLabel,
                         ]}
                       />
@@ -572,6 +623,7 @@ function ExerciseStatsPage() {
                 change={trends.change}
                 changePercent={trends.changePercent}
                 unit={metricUnit}
+                integer={isRepsMetric}
               />
             </div>
           )}

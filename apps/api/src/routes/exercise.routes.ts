@@ -51,7 +51,6 @@ router.get("/stats", async (req: AuthRequest, res: Response) => {
         sets: {
           some: {
             actualReps: { not: null },
-            actualWeight: { not: null },
           },
         },
       },
@@ -66,7 +65,6 @@ router.get("/stats", async (req: AuthRequest, res: Response) => {
         sets: {
           where: {
             actualReps: { not: null },
-            actualWeight: { not: null },
           },
           select: {
             actualReps: true,
@@ -91,8 +89,10 @@ router.get("/stats", async (req: AuthRequest, res: Response) => {
           completedAt: string;
           bestE1RM: number;
           totalVolume: number;
+          totalReps: number;
           maxWeight: number;
           repsAtMaxWeight: number;
+          maxReps: number;
         }>;
       }
     >();
@@ -113,26 +113,35 @@ router.get("/stats", async (req: AuthRequest, res: Response) => {
       // Calculate metrics from sets
       let bestE1RM = 0;
       let totalVolume = 0;
+      let totalReps = 0;
       let maxWeight = 0;
       let repsAtMaxWeight = 0;
+      let maxReps = 0;
 
       for (const set of se.sets) {
-        const weight = set.actualWeight!;
+        const weight = set.actualWeight ?? 0;
         const reps = set.actualReps!;
 
-        // E1RM (Epley formula)
-        const e1rm = weight * (1 + reps / 30);
-        if (e1rm > bestE1RM) {
-          bestE1RM = e1rm;
+        totalReps += reps;
+        if (reps > maxReps) {
+          maxReps = reps;
         }
 
-        // Volume
-        totalVolume += weight * reps;
+        if (weight > 0) {
+          // E1RM (Epley formula)
+          const e1rm = weight * (1 + reps / 30);
+          if (e1rm > bestE1RM) {
+            bestE1RM = e1rm;
+          }
 
-        // Max weight
-        if (weight > maxWeight) {
-          maxWeight = weight;
-          repsAtMaxWeight = reps;
+          // Volume
+          totalVolume += weight * reps;
+
+          // Max weight
+          if (weight > maxWeight || (weight === maxWeight && reps > repsAtMaxWeight)) {
+            maxWeight = weight;
+            repsAtMaxWeight = reps;
+          }
         }
       }
 
@@ -141,8 +150,10 @@ router.get("/stats", async (req: AuthRequest, res: Response) => {
         completedAt: se.session.completedAt.toISOString(),
         bestE1RM: Math.round(bestE1RM * 10) / 10,
         totalVolume: Math.round(totalVolume * 10) / 10,
+        totalReps,
         maxWeight,
         repsAtMaxWeight,
+        maxReps,
       });
     }
 

@@ -170,8 +170,10 @@ export interface ExerciseSessionData {
   completedAt: string;
   bestE1RM: number;
   totalVolume: number;
+  totalReps: number;
   maxWeight: number;
   repsAtMaxWeight: number;
+  maxReps: number;
 }
 
 export interface PracticedExercise {
