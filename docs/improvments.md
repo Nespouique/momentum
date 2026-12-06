@@ -1,4 +1,4 @@
-- [ ] Améliorer la login/register page
+- [x] Améliorer la login/register page
 - [x] Settings globaux de l'app (avec modification de la couleur d'accentuation)
 - [x] Traduction en français de tous les éléments
 - [x] Imports depuis bdd Hercules
@@ -28,12 +28,12 @@
 - [x] Le popover de la sélection de couleur n'est pas de la bonne taille (l'input du hex est trop large)
 - [x] Séance on the fly (définir au fur et à mesure)
 - [x] cf capture, le sélecteur de repos est orange au lieu de la couleur d'accentuation
-- [ ] Pour la vue calendrier dans le dashboard, mettre tout en haut à droite une icon calendar comme pour les séances, et faire en sorte que ce soit cliquable pour accéder à la vue calendrier complète ; ou alors mettre simplement "aujourd'hui", et mettre des flèches pour naviguer entre les jours
+- [x] Pour la vue calendrier dans le dashboard, mettre tout en haut à droite une icon calendar comme pour les séances, et faire en sorte que ce soit cliquable pour accéder à la vue calendrier complète ; ou alors mettre simplement "aujourd'hui", et mettre des flèches pour naviguer entre les jours
 - [x] Pouvoir ajouter une série pendant la séance
   - Bouton « Ajouter une série (1 more) » sur l'écran de repos de fin d'exercice (séances planifiées et à la volée, hors superset) ; la série reprend le dernier résultat saisi. Validé en conditions réelles le 01/11/2026 (v0.1.13) — [Story 2.12](./stories/2.12.extra-set-during-session.md).
 - [ ] Récapitulatif mensuel en partant des données de la bdd
 - [ ] Pouvoir avoir un trackable "au moins X fois par Y" ou "pas plus de X fois par Y"
-- [ ] Stats lorsque poids du corps afficher les reps
+- [x] Stats lorsque poids du corps afficher les reps
 - [x] Vérifier si les stats prennent bien les vraies reps et pas les objectifs
   - Vérifié le 11/10/2026 : volume, 1RM estimé et reps au poids maximal utilisent `actualReps` et `actualWeight`, sans recours aux objectifs. Validation de la route `/exercises/stats` avec données simulées : 8 reps à 50 kg (objectif 12) et 15 reps à 40 kg (objectif 10) donnent un volume de 1 000 kg, un 1RM estimé de 63,3 kg et 8 reps au poids maximal. Modifier uniquement les objectifs ne change pas les résultats ; 0 rep reste 0 et les séries sans résultat sont exclues.
 - [x] Lorsqu'on ajoute une mesure il placeholder 75kg au lieu du poids précédent

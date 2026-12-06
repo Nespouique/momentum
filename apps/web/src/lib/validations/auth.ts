@@ -1,14 +1,14 @@
 import { z } from "zod";
 
 export const loginSchema = z.object({
-  email: z.string().email("Veuillez entrer une adresse e-mail valide"),
+  email: z.string().email("Entre une adresse e-mail valide"),
   password: z.string().min(1, "Le mot de passe est requis"),
 });
 
 export const registerSchema = z
   .object({
     name: z.string().min(2, "Le nom doit contenir au moins 2 caractères"),
-    email: z.string().email("Veuillez entrer une adresse e-mail valide"),
+    email: z.string().email("Entre une adresse e-mail valide"),
     password: z.string().min(8, "Le mot de passe doit contenir au moins 8 caractères"),
     confirmPassword: z.string(),
     birthDate: z.string().optional(),
@@ -20,7 +20,7 @@ export const registerSchema = z
   });
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().email("Veuillez entrer une adresse e-mail valide"),
+  email: z.string().email("Entre une adresse e-mail valide"),
 });
 
 export const resetPasswordSchema = z

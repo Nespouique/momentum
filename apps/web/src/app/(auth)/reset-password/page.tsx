@@ -5,22 +5,10 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, CheckCircle2, Loader2 } from "lucide-react";
 
+import { AuthShell, PasswordInput } from "@/components/auth";
 import { Button } from "@/components/ui/button";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -30,6 +18,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { cn } from "@/lib/utils";
 
 import {
   resetPasswordSchema,
@@ -43,14 +32,15 @@ function ResetPasswordForm() {
 
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
 
   const form = useForm<ResetPasswordFormData>({
     resolver: zodResolver(resetPasswordSchema),
     defaultValues: { password: "", confirmPassword: "" },
-    mode: "onChange",
+    mode: "onTouched",
   });
+
+  const passwordValue = form.watch("password");
+  const hasMinLength = passwordValue.length >= 8;
 
   const onSubmit = async (data: ResetPasswordFormData) => {
     if (!token) return;
@@ -62,7 +52,7 @@ function ResetPasswordForm() {
       if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError("Une erreur est survenue. Veuillez réessayer.");
+        setError("Une erreur est survenue. Réessaie.");
       }
     }
   };
@@ -70,22 +60,15 @@ function ResetPasswordForm() {
   // No token in URL
   if (!token) {
     return (
-      <Card className="w-full max-w-md border-border/50 bg-card/80 backdrop-blur-xs">
-        <CardHeader className="space-y-1 text-center pb-8">
-          <div className="mx-auto mb-4">
-            <h1 className="text-3xl font-bold tracking-tight">MOMENTUM</h1>
-          </div>
-          <CardTitle className="text-xl">Lien invalide</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
+      <AuthShell title="Lien invalide">
+        <div className="space-y-6">
           <div className="flex justify-center">
             <div className="rounded-full bg-destructive/10 p-3">
               <AlertCircle className="h-6 w-6 text-destructive" />
             </div>
           </div>
           <p className="text-center text-sm text-muted-foreground">
-            Ce lien de réinitialisation est invalide. Veuillez demander un
-            nouveau lien.
+            Ce lien de réinitialisation est invalide. Demande un nouveau lien.
           </p>
           <div className="flex flex-col items-center gap-3">
             <Link href="/forgot-password">
@@ -99,28 +82,21 @@ function ResetPasswordForm() {
               Retour à la connexion
             </Link>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </AuthShell>
     );
   }
 
   return (
-    <Card className="w-full max-w-md border-border/50 bg-card/80 backdrop-blur-xs">
-      <CardHeader className="space-y-1 text-center pb-8">
-        <div className="mx-auto mb-4">
-          <h1 className="text-3xl font-bold tracking-tight">MOMENTUM</h1>
-        </div>
-        <CardTitle className="text-xl">
-          {success ? "Mot de passe réinitialisé" : "Nouveau mot de passe"}
-        </CardTitle>
-        <CardDescription>
-          {success
-            ? "Vous pouvez maintenant vous connecter"
-            : "Choisissez un nouveau mot de passe"}
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent className="space-y-6">
+    <AuthShell
+      title={success ? "Mot de passe réinitialisé" : "Nouveau mot de passe"}
+      description={
+        success
+          ? "Tu peux maintenant te connecter."
+          : "Choisis un nouveau mot de passe."
+      }
+    >
+      <div className="space-y-6">
         {success ? (
           <div className="space-y-6">
             <div className="flex justify-center">
@@ -129,11 +105,11 @@ function ResetPasswordForm() {
               </div>
             </div>
             <p className="text-center text-sm text-muted-foreground">
-              Votre mot de passe a été réinitialisé avec succès.
+              Ton mot de passe a été réinitialisé avec succès.
             </p>
             <div className="text-center">
               <Link href="/login">
-                <Button className="w-full h-11">Se connecter</Button>
+                <Button className="w-full h-11 font-medium">Se connecter</Button>
               </Link>
             </div>
           </div>
@@ -166,26 +142,24 @@ function ResetPasswordForm() {
                     <FormItem>
                       <FormLabel>Nouveau mot de passe</FormLabel>
                       <FormControl>
-                        <InputGroup className="h-11">
-                          <InputGroupInput
-                            type={showPassword ? "text" : "password"}
-                            placeholder="Minimum 8 caractères"
-                            autoComplete="new-password"
-                            disabled={form.formState.isSubmitting}
-                            {...field}
-                          />
-                          <InputGroupAddon align="inline-end">
-                            <InputGroupButton
-                              size="icon-xs"
-                              tabIndex={-1}
-                              aria-label="Afficher le mot de passe"
-                              onClick={() => setShowPassword((v) => !v)}
-                            >
-                              {showPassword ? <EyeOff /> : <Eye />}
-                            </InputGroupButton>
-                          </InputGroupAddon>
-                        </InputGroup>
+                        <PasswordInput
+                          placeholder="8 caractères minimum"
+                          autoComplete="new-password"
+                          disabled={form.formState.isSubmitting}
+                          {...field}
+                        />
                       </FormControl>
+                      <p
+                        className={cn(
+                          "flex items-center gap-1.5 text-xs transition-colors",
+                          hasMinLength ? "text-emerald-400" : "text-muted-foreground"
+                        )}
+                      >
+                        <Check
+                          className={cn("h-3.5 w-3.5", hasMinLength ? "opacity-100" : "opacity-40")}
+                        />
+                        8 caractères minimum
+                      </p>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -198,25 +172,12 @@ function ResetPasswordForm() {
                     <FormItem>
                       <FormLabel>Confirmer le mot de passe</FormLabel>
                       <FormControl>
-                        <InputGroup className="h-11">
-                          <InputGroupInput
-                            type={showConfirm ? "text" : "password"}
-                            placeholder="Retapez le mot de passe"
-                            autoComplete="new-password"
-                            disabled={form.formState.isSubmitting}
-                            {...field}
-                          />
-                          <InputGroupAddon align="inline-end">
-                            <InputGroupButton
-                              size="icon-xs"
-                              tabIndex={-1}
-                              aria-label="Afficher le mot de passe"
-                              onClick={() => setShowConfirm((v) => !v)}
-                            >
-                              {showConfirm ? <EyeOff /> : <Eye />}
-                            </InputGroupButton>
-                          </InputGroupAddon>
-                        </InputGroup>
+                        <PasswordInput
+                          placeholder="Retape ton mot de passe"
+                          autoComplete="new-password"
+                          disabled={form.formState.isSubmitting}
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -225,7 +186,7 @@ function ResetPasswordForm() {
 
                 <Button
                   type="submit"
-                  className="w-full h-11 mt-2"
+                  className="w-full h-11 mt-2 font-medium"
                   disabled={form.formState.isSubmitting}
                 >
                   {form.formState.isSubmitting ? (
@@ -251,8 +212,8 @@ function ResetPasswordForm() {
             </div>
           </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </AuthShell>
   );
 }
 

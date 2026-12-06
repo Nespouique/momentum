@@ -6,15 +6,9 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Loader2, Mail } from "lucide-react";
 
+import { AuthShell } from "@/components/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -35,6 +29,7 @@ export default function ForgotPasswordPage() {
 
   const form = useForm<ForgotPasswordFormData>({
     resolver: zodResolver(forgotPasswordSchema),
+    mode: "onTouched",
     defaultValues: { email: "" },
   });
 
@@ -44,20 +39,15 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <Card className="w-full max-w-md border-border/50 bg-card/80 backdrop-blur-xs">
-      <CardHeader className="space-y-1 text-center pb-8">
-        <div className="mx-auto mb-4">
-          <h1 className="text-3xl font-bold tracking-tight">MOMENTUM</h1>
-        </div>
-        <CardTitle className="text-xl">Mot de passe oublié</CardTitle>
-        <CardDescription>
-          {submitted
-            ? "Vérifiez votre boîte de réception"
-            : "Entrez votre adresse e-mail pour recevoir un lien de réinitialisation"}
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent className="space-y-6">
+    <AuthShell
+      title="Mot de passe oublié"
+      description={
+        submitted
+          ? "Vérifie ta boîte de réception."
+          : "Entre ton adresse e-mail pour recevoir un lien de réinitialisation."
+      }
+    >
+      <div className="space-y-6">
         {submitted ? (
           <div className="space-y-6">
             <div className="flex justify-center">
@@ -67,7 +57,7 @@ export default function ForgotPasswordPage() {
             </div>
             <p className="text-center text-sm text-muted-foreground">
               Si un compte existe avec cet e-mail, un lien de réinitialisation a
-              été envoyé. Vérifiez votre boîte de réception.
+              été envoyé. Vérifie ta boîte de réception.
             </p>
             <div className="text-center">
               <Link
@@ -95,9 +85,13 @@ export default function ForgotPasswordPage() {
                       <FormControl>
                         <Input
                           type="email"
-                          placeholder="vous@exemple.com"
+                          inputMode="email"
+                          placeholder="toi@exemple.com"
                           autoComplete="email"
-                          className="h-11"
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          className="h-11 bg-zinc-900/60 border-zinc-800"
                           disabled={form.formState.isSubmitting}
                           {...field}
                         />
@@ -109,7 +103,7 @@ export default function ForgotPasswordPage() {
 
                 <Button
                   type="submit"
-                  className="w-full h-11 mt-2"
+                  className="w-full h-11 mt-2 font-medium"
                   disabled={form.formState.isSubmitting}
                 >
                   {form.formState.isSubmitting ? (
@@ -135,7 +129,7 @@ export default function ForgotPasswordPage() {
             </div>
           </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </AuthShell>
   );
 }

@@ -5,23 +5,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 
+import { AuthShell, PasswordInput } from "@/components/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -38,11 +26,11 @@ import { useAuthStore } from "@/stores/auth";
 export default function LoginPage() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
   const login = useAuthStore((state) => state.login);
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
+    mode: "onTouched",
     defaultValues: {
       email: "",
       password: "",
@@ -60,18 +48,12 @@ export default function LoginPage() {
   };
 
   return (
-    <Card className="w-full max-w-md border-border/50 bg-card/80 backdrop-blur-xs">
-      <CardHeader className="space-y-1 text-center pb-8">
-        <div className="mx-auto mb-4">
-          <h1 className="text-3xl font-bold tracking-tight">MOMENTUM</h1>
-        </div>
-        <CardTitle className="text-xl">Prêt à t’entraîner ?</CardTitle>
-        <CardDescription>
-          Entrez vos identifiants pour accéder à votre compte
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent className="space-y-6">
+    <AuthShell
+      activeTab="login"
+      title="Prêt à t’entraîner ?"
+      description="Connecte-toi pour retrouver tes séances et tes stats."
+    >
+      <div className="space-y-5">
         {error && (
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
@@ -90,9 +72,13 @@ export default function LoginPage() {
                   <FormControl>
                     <Input
                       type="email"
-                      placeholder="vous@exemple.com"
+                      inputMode="email"
+                      placeholder="toi@exemple.com"
                       autoComplete="email"
-                      className="h-11"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      className="h-11 bg-zinc-900/60 border-zinc-800"
                       disabled={form.formState.isSubmitting}
                       {...field}
                     />
@@ -107,45 +93,31 @@ export default function LoginPage() {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Mot de passe</FormLabel>
+                  <div className="flex items-center justify-between">
+                    <FormLabel>Mot de passe</FormLabel>
+                    <Link
+                      href="/forgot-password"
+                      className="text-xs text-muted-foreground hover:text-primary transition-colors"
+                    >
+                      Mot de passe oublié ?
+                    </Link>
+                  </div>
                   <FormControl>
-                    <InputGroup className="h-11">
-                      <InputGroupInput
-                        type={showPassword ? "text" : "password"}
-                        placeholder="Entrez votre mot de passe"
-                        autoComplete="current-password"
-                        disabled={form.formState.isSubmitting}
-                        {...field}
-                      />
-                      <InputGroupAddon align="inline-end">
-                        <InputGroupButton
-                          size="icon-xs"
-                          tabIndex={-1}
-                          aria-label="Afficher le mot de passe"
-                          onClick={() => setShowPassword((v) => !v)}
-                        >
-                          {showPassword ? <EyeOff /> : <Eye />}
-                        </InputGroupButton>
-                      </InputGroupAddon>
-                    </InputGroup>
+                    <PasswordInput
+                      placeholder="Ton mot de passe"
+                      autoComplete="current-password"
+                      disabled={form.formState.isSubmitting}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
 
-            <div className="text-right">
-              <Link
-                href="/forgot-password"
-                className="text-sm text-muted-foreground hover:text-primary hover:underline"
-              >
-                Mot de passe oublié ?
-              </Link>
-            </div>
-
             <Button
               type="submit"
-              className="w-full h-11 mt-2"
+              className="w-full h-11 mt-2 font-medium"
               disabled={form.formState.isSubmitting}
             >
               {form.formState.isSubmitting ? (
@@ -159,19 +131,7 @@ export default function LoginPage() {
             </Button>
           </form>
         </Form>
-
-        <div className="text-center text-sm">
-          <p className="text-muted-foreground">
-            Pas encore de compte ?{" "}
-            <Link
-              href="/register"
-              className="text-primary font-medium hover:underline"
-            >
-              S&apos;inscrire
-            </Link>
-          </p>
-        </div>
-      </CardContent>
-    </Card>
+      </div>
+    </AuthShell>
   );
 }
